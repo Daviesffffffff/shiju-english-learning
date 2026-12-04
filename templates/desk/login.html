@@ -1,0 +1,9 @@
+{% extends "desk/base.html" %}
+{% block title %}登录{% endblock %}
+{% block guest %}<section class="auth-card panel">
+<div class="identity"><span class="monogram">拾</span><span><strong>拾句</strong><small>英语学习工作台</small></span></div>
+<h1>登录</h1>
+<p class="muted">打开自己的笔记，继续英语学习。</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">{{ form.as_p }}
+<button class="button" type="submit">登录</button></form>
+</section>{% endblock %}

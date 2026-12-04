@@ -1,0 +1,39 @@
+{% extends "desk/base.html" %}{% load tz %}
+{% block title %}今日{% endblock %}
+{% block content %}
+<header class="page-heading"><div><p class="eyebrow">{{ day|date:"Y 年 n 月 j 日 · l" }}</p><h1>今日学习</h1></div>{% if not fresh %}<a class="button secondary" href="{% url 'imports' %}">导入笔记</a>{% endif %}</header>
+{% if fresh %}
+<section class="hero welcome"><div><h2>从你的笔记开始</h2><p>把英语、数学、AI 或工作笔记里的词句变成每天可以复习的内容。</p>
+<div class="actions"><a class="button light" href="{% url 'imports' %}">导入我的笔记</a><form method="post" action="{% url 'demo' %}">{% csrf_token %}<button class="button outline-light">试用示例</button></form></div></div></section>
+<a class="link optional-link" href="{% url 'preferences' %}">设置收件邮箱和推送时间</a>
+{% else %}
+<div class="dashboard-top">
+<section class="hero"><div class="hero-copy"><span class="hero-label">当日计划</span>
+<h2>{% if limit and done == limit %}今日计划已完成{% elif plan and done %}继续今日复习{% elif limit %}开始今日复习{% else %}今天暂无安排{% endif %}</h2>
+<p>{% if limit and done == limit %}今天已正式学习 {{ completed }} 项。{% elif limit %}今天安排 {{ limit }} 项{% if done %}，已完成 {{ done }} 项{% endif %}。{% else %}导入新笔记，或调整每日内容范围。{% endif %}</p>
+<div class="actions">
+{% if limit and done != limit %}<form method="post" action="{% url 'begin' %}">{% csrf_token %}<button class="button light">{% if done %}继续复习{% else %}开始复习{% endif %}</button></form>
+{% elif limit %}<a class="button light" href="{% url 'plan' plan.pk %}">查看完成情况</a>{% else %}<a class="button light" href="{% url 'imports' %}">导入笔记</a>{% endif %}
+{% if plan %}<a class="button outline-light" href="{% url 'listen' plan.pk %}">听读</a>{% endif %}</div>
+</div>
+<div class="progress-ring" style="--p:{{ percent }}%" aria-label="计划进度 {{ done }} / {{ limit }}"><div><b>{{ done }}<span>/{{ limit }}</span></b><small>已完成</small></div></div>
+</section>
+<section class="panel dispatch"><p class="eyebrow">每日邮件</p><h2>{% localtime off %}{% if next_send %}{{ next_send|date:"m 月 j 日 H:i" }}{% elif pref.enabled %}待验证邮箱{% else %}尚未开启{% endif %}{% endlocaltime %}</h2>
+<p class="muted">{% if next_send %}{{ pref.timezone }}{% else %}将今日学习内容送到手机邮箱。{% endif %}</p><a class="link" href="{% url 'preferences' %}">管理推送偏好</a></section>
+</div>
+<div class="dashboard-bottom">
+<section class="panel agenda">
+<div class="section-heading"><div><h2>今日条目</h2><p class="muted">今天正式学习 {{ completed }} 项 · {{ due }} 项当前到期 · {{ new }} 项符合范围的新内容{% if backlog %} · {{ backlog }} 项到期积压{% endif %}</p></div><a class="link" href="{% url 'library' %}">资料库</a></div>
+{% if limit < pref.limit and limit != 0 %}<p class="subnote">{% if plan %}本计划已锁定。{% else %}按当前范围、类目配额与新学上限安排 {{ limit }} / {{ pref.limit }} 项。{% endif %}</p>{% endif %}
+{% for item, is_new in upcoming %}<a class="agenda-row" href="{% url 'item' item.pk %}"><span class="type-chip {{ item.kind }}">{{ item.get_kind_display }}</span><span class="agenda-text"><b lang="en">{{ item.english|truncatechars:106 }}</b><small>{{ item.chinese|truncatechars:85 }}</small></span><span class="muted tail">{% if item.demo %}示例 · {% endif %}{% if is_new %}新学{% else %}复习{% endif %}</span></a>
+{% empty %}<p class="empty-inline">{% if done %}这一份计划的条目已处理。{% else %}当前没有待学条目。{% endif %}</p>{% endfor %}
+<div class="panel-foot"><form method="post" action="{% url 'free' %}">{% csrf_token %}<button class="quiet">自由练习</button></form><a class="link" href="{% url 'mistakes' %}">错题本</a></div>
+</section>
+<section class="panel recent"><div class="section-heading"><h2>最近导入</h2></div>
+{% for job in recent %}<a class="recent-row" href="{% url 'import_job' job.pk %}"><b>{{ job.document.name }}</b><small>{% if job.document.demo %}示例资料 · {% endif %}{{ job.get_status_display }}</small></a>
+{% empty %}<p class="empty-inline">导入记录会显示在这里。</p>{% endfor %}
+{% if previous %}<h3>可续学的旧计划</h3>{% for old in previous %}<a class="recent-row" href="{% url 'plan' old.pk %}">{{ old.day|date:"m 月 j 日" }}</a>{% endfor %}{% endif %}
+</section>
+</div>
+{% endif %}
+{% endblock %}

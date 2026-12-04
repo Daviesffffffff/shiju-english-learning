@@ -1,0 +1,85 @@
+{% extends "desk/base.html" %}
+{% load static %}
+{% block title %}{{ topic.title }} · 语法{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'desk/grammar.css' %}">{% endblock %}
+{% block content %}
+<article class="grammar-page grammar-lesson{% if points %} grammar-lesson-wide{% endif %}">
+  <div class="grammar-breadcrumb" aria-label="语法课程位置">
+    <a href="{% url 'grammar' %}?level={{ level.key }}#grammar-lessons">← {{ level.title }}课程</a>
+    <span>第 {{ position }}／{{ stage_count }} 课</span>
+    {% if lesson.completed_at %}<span class="grammar-done">✓ 已完成</span>{% endif %}
+  </div>
+
+  <header class="grammar-title">
+    <p class="grammar-lesson-english" lang="en">{{ topic.english }}</p>
+    <h1>{{ topic.title }}</h1>
+    <p>{{ lesson.content.rule }}</p>
+    {% if points %}<p class="grammar-point-count">{{ points|length }} 个知识点 · {{ practice_count }} 道练习</p>{% endif %}
+    <p class="grammar-pattern" lang="en">{{ lesson.content.pattern }}</p>
+  </header>
+
+  {% if points %}
+  {% include "desk/grammar_points.html" %}
+  {% else %}
+  <div class="grammar-exercises">
+    <section class="grammar-exercise grammar-read" aria-labelledby="grammar-read-title">
+      <h2 id="grammar-read-title">精读一句</h2>
+      <blockquote class="grammar-sentence" lang="en">{{ lesson.content.reading }}</blockquote>
+      <div class="grammar-speech"><button type="button" class="quiet grammar-listen" data-speak="{{ lesson.content.reading }}">▷ 听例句</button></div>
+      <p>{{ lesson.content.reading_question }}</p>
+      <details class="grammar-reveal">
+        <summary>查看译文和拆解</summary>
+        <div><p>{{ lesson.content.translation }}</p><p class="muted">{{ lesson.content.analysis }}</p></div>
+      </details>
+    </section>
+
+    <section class="grammar-exercise grammar-say" aria-labelledby="grammar-say-title">
+      <h2 id="grammar-say-title">开口说两句</h2>
+      <div>
+        <p>{{ lesson.content.speaking_prompt }}</p>
+        <details class="grammar-reveal">
+          <summary>查看口语参考</summary>
+          <div><p class="grammar-sentence" lang="en">{{ lesson.content.speaking_answer }}</p>
+          <div class="grammar-speech"><button type="button" class="quiet grammar-listen" data-speak="{{ lesson.content.speaking_answer }}">▷ 听参考句</button></div></div>
+        </details>
+      </div>
+      <div class="grammar-variation">
+        <p>{{ lesson.content.variation_prompt }}</p>
+        <details class="grammar-reveal">
+          <summary>查看举一反三答案</summary>
+          <div><p class="grammar-sentence" lang="en">{{ lesson.content.variation_answer }}</p>
+          <div class="grammar-speech"><button type="button" class="quiet grammar-listen" data-speak="{{ lesson.content.variation_answer }}">▷ 听练习句</button></div></div>
+        </details>
+      </div>
+    </section>
+  </div>
+
+  <section class="grammar-exercise grammar-mistakes" aria-labelledby="grammar-mistake-title">
+    <h2 id="grammar-mistake-title">避开这个易错点</h2>
+    <dl class="grammar-contrast">
+      <div class="grammar-error"><dt>易错写法</dt><dd lang="en">{{ lesson.content.mistake }}</dd></div>
+      <div class="grammar-correct"><dt>参考改正</dt><dd lang="en">{{ lesson.content.correction }}</dd></div>
+    </dl>
+    <p>{{ lesson.content.mistake_reason }}</p>
+  </section>
+  {% endif %}
+
+  <footer class="grammar-lesson-footer">
+    <div>
+      {% if lesson.completed_at %}
+        <p class="grammar-done">✓ 已完成本课</p>
+      {% else %}
+      <form method="post" action="{% url 'grammar_complete' topic.key %}">
+        {% csrf_token %}<button class="button" type="submit">我能说出来了</button>
+      </form>
+      {% endif %}
+      <a class="link" href="{% url 'item' lesson.item_id %}">在资料库打开练习卡</a>
+    </div>
+    <nav aria-label="切换课时">
+      {% if previous %}<a class="button secondary" href="{% url 'grammar_lesson' previous.key %}">← 上一课</a>{% endif %}
+      {% if following %}<a class="button secondary" href="{% url 'grammar_lesson' following.key %}">下一课 →</a>{% endif %}
+    </nav>
+  </footer>
+  <p class="grammar-source">生成来源 · {% if points %}{{ expansion.provider }} / {{ expansion.model }}{% if expansion.codex_edited %} · Codex 补充与校订{% endif %}{% else %}{{ lesson.get_provider_display }} / {{ lesson.model }}{% endif %}</p>
+</article>
+{% endblock %}

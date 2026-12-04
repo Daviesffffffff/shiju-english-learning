@@ -1,0 +1,35 @@
+{% load static %}<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}拾句{% endblock %} · 英语学习</title>
+<link rel="icon" href="{% static 'desk/favicon.png' %}" type="image/png">
+<meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false}'>
+<link rel="stylesheet" href="{% static 'desk/app.css' %}"><script defer src="{% static 'desk/htmx.min.js' %}"></script><script defer src="{% static 'desk/app.js' %}"></script>
+{% block styles %}{% endblock %}
+</head><body>
+<a class="skip" href="#main">跳到主要内容</a>
+{% if user.is_authenticated %}
+<div class="shell">
+<aside class="sidebar">
+<a class="identity" href="{% url 'today' %}"><span class="monogram">拾</span><span><strong>拾句</strong><small>英语学习工作台</small></span></a>
+<nav class="navigation" aria-label="主导航">
+<a href="{% url 'today' %}" {% if section == 'today' %}aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">◉</span>今日</a>
+<a href="{% url 'library' %}" {% if section == 'library' %}aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">▤</span>资料</a>
+<a href="{% url 'grammar' %}" {% if section == 'grammar' %}aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">Aa</span>语法</a>
+<a href="{% url 'imports' %}" {% if section == 'imports' %}aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">⊞</span>导入</a>
+<a href="{% url 'stats' %}" {% if section == 'stats' %}aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">▥</span>统计</a>
+</nav>
+<a class="sidebar-settings" href="{% url 'preferences' %}" {% if section == 'preferences' %}aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">⚙</span>推送偏好</a>
+</aside>
+<div class="workspace">
+<header class="topbar"><a class="identity mobile-brand" href="{% url 'today' %}"><span class="monogram">拾</span><strong>拾句</strong></a>
+<span class="desktop-header">我的学习空间</span>
+<details class="account"><summary><span class="avatar" aria-hidden="true">{{ user.username|slice:":1"|upper }}</span><span class="account-name">{{ user.username }}</span><span aria-hidden="true">⌄</span></summary>
+<div class="account-menu"><a href="{% url 'preferences' %}">推送偏好</a><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="quiet" type="submit">退出登录</button></form></div></details>
+</header>
+<main id="main" class="content">
+{% include "desk/messages.html" %}
+{% block content %}{% endblock %}
+</main>
+</div></div>
+{% else %}<main id="main" class="auth-shell">{% include "desk/messages.html" %}{% block guest %}{% endblock %}</main>{% endif %}
+</body></html>

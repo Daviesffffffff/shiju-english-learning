@@ -1,0 +1,35 @@
+{% extends "desk/base.html" %}
+{% block title %}资料详情{% endblock %}
+{% block content %}<a class="link back" href="{{ back }}">返回资料库</a>
+<header class="page-heading"><div><p class="eyebrow">{{ item.get_kind_display }}{% if item.demo %} · 示例资料{% endif %}</p><h1 class="english" lang="en">{{ item.english }}</h1></div><a class="button secondary" href="{% url 'item_edit' item.pk %}?back={{ request.GET.back|urlencode }}">编辑</a></header>
+<div class="split-layout">
+<div class="stack">
+<section class="panel stack"><div class="card-meta"><span class="pill">{% if grammar_key and item.provenance == 'ai' %}AI 语法课程{% elif item.provenance == 'ai' %}AI 建议{% elif item.provenance == 'user' %}用户修改{% else %}原文摘录{% endif %}</span>{% if item.draft %}<span class="pill amber">题目草稿</span>{% endif %}{% if item.paused %}<span class="pill">已暂停</span>{% endif %}</div>
+{% if item.chinese %}<p>{{ item.chinese }}{% if item.grammar %} · {{ item.grammar }}{% endif %}</p>{% endif %}
+{% if item.example %}<blockquote class="english" lang="en">{{ item.example }}</blockquote>{% endif %}
+{% for option in item.options %}<p>{{ option }}</p>{% endfor %}
+{% if item.answer %}<p>参考答案 {{ item.answer }}</p>{% endif %}{% if item.explanation %}<p>{{ item.explanation }}</p>{% endif %}
+{% if item.tags %}<div class="card-meta">{% for tag in item.tags %}<span class="pill">{{ tag }}</span>{% endfor %}</div>{% endif %}
+<div class="actions"><button class="button secondary" type="button" data-speak="{{ item.english }}">听英文</button>
+{% if grammar_key %}<a class="button secondary" href="{% url 'grammar_lesson' grammar_key %}">打开完整语法课</a>{% endif %}
+<form method="post">{% csrf_token %}<button class="button secondary" name="action" value="favorite">{{ item.favorite|yesno:"取消收藏,收藏" }}</button><button class="button secondary" name="action" value="paused">{{ item.paused|yesno:"恢复,暂停" }}</button></form>
+{% if not item.draft and not item.paused %}<form method="post" action="{% url 'free_item' item.pk %}">{% csrf_token %}<button class="button">练习这项</button></form>{% endif %}</div></section>
+<section class="panel stack"><h2>原文出处</h2>{% for source in sources %}<blockquote><b>{{ source.document.name }} · {{ source.location }}</b><p>{{ source.text }}</p></blockquote>{% empty %}<p class="muted">暂无原文片段。</p>{% endfor %}</section>
+<section class="panel stack"><h2>AI 建议</h2>
+{% if pref.ai_enabled and ai_ready %}<form method="post" class="stack" data-busy-form>{% csrf_token %}<p class="muted">会将本条英文和一个原文片段提交给 {{ ai_name }}。可选提交最近三次错误作答。</p><label class="checkline"><input type="checkbox" name="use_mistakes" value="1"> 根据我的错题生成关联练习</label><button class="button secondary" name="action" value="generate" data-busy-label="正在生成…">生成建议</button></form>
+{% else %}<a class="link" href="{% url 'preferences' %}">在推送偏好中查看 AI 使用说明</a>{% endif %}
+{% for suggestion in suggestions %}<article class="source-row stack"><div class="card-meta"><span class="pill amber">{% if suggestion.provider %}{{ suggestion.get_provider_display }} 生成{% else %}AI 生成{% endif %}</span>{% if suggestion.model %}<small class="model-name">{{ suggestion.model }}</small>{% endif %}<span class="pill">{% if suggestion.status == 'pending' %}待审核{% elif suggestion.status == 'adopted' %}已采纳{% elif suggestion.status == 'reverted' %}已撤回{% else %}已忽略{% endif %}</span></div>
+{% if suggestion.fragment %}<blockquote><b>{{ suggestion.fragment.location }}</b><p>{{ suggestion.quote }}</p></blockquote>{% else %}<p class="notice">引文无法定位。核对原文后再决定是否采纳。</p>{% endif %}
+{% if suggestion.status == 'pending' %}<form method="post" class="stack">{% csrf_token %}<input type="hidden" name="suggestion" value="{{ suggestion.pk }}">
+{% if suggestion.advice.chinese %}<label><input type="checkbox" name="field" value="chinese" checked> 中文释义<textarea name="chinese" rows="2" aria-label="建议释义">{{ suggestion.advice.chinese }}</textarea></label>{% endif %}
+{% if suggestion.advice.example %}<label><input type="checkbox" name="field" value="example" checked> 例句<textarea name="example" rows="2" aria-label="建议例句">{{ suggestion.advice.example }}</textarea></label>{% endif %}
+{% if suggestion.advice.kind %}<label><input type="checkbox" name="field" value="kind"> 建议类别 {{ suggestion.advice.kind }}</label>{% endif %}
+{% if suggestion.advice.exercise %}<label><input type="checkbox" name="field" value="exercise"> 保存关联练习</label><blockquote>{{ suggestion.advice.exercise.english }}<p>生成答案 {{ suggestion.advice.exercise.answer|default:"（待补全）" }}</p><p>{{ suggestion.advice.exercise.explanation }}</p></blockquote>{% endif %}
+<div class="actions"><button class="button" name="action" value="adopt">采纳所选</button><button class="button secondary" name="action" value="dismiss">忽略</button></div></form>
+{% elif suggestion.status == 'adopted' %}<form method="post">{% csrf_token %}<input type="hidden" name="suggestion" value="{{ suggestion.pk }}"><button class="button secondary" name="action" value="revert">撤回采纳</button></form>{% endif %}
+{% if suggestion.target %}<a class="link" href="{% url 'item' suggestion.target.pk %}">关联练习</a>{% endif %}
+</article>{% endfor %}</section>
+</div>
+<section class="panel stack"><h2>复习记录</h2><p>下次日期 {% if item.due %}{{ item.due|date:"Y-m-d" }}{% else %}首次学习后排期{% endif %}</p>
+{% for event in events %}<div class="record-row"><b>{{ event.day|date:"m 月 j 日" }} · {{ event.get_rating_display }}</b><small>阶段 {{ event.previous_stage }} → {{ event.next_stage }} · 下次 {{ event.next_due|date:"m 月 j 日" }}</small></div>{% empty %}<p class="muted">暂无正式记录。</p>{% endfor %}
+</section></div>{% endblock %}

@@ -1,0 +1,4 @@
+{% extends "desk/base.html" %}
+{% block title %}页面验证已过期{% endblock %}
+{% block content %}<div class="focused panel stack"><h1>页面验证已过期</h1><p>重新打开这页再试。最近提交的结果可回到计划查看。</p><a class="link" href="{% url 'today' %}">返回今日</a></div>{% endblock %}
+{% block guest %}<div class="auth-card panel stack"><h1>页面验证已过期</h1><a class="link" href="{% url 'login' %}">重新打开登录</a></div>{% endblock %}

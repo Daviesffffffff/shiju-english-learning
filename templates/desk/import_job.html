@@ -1,0 +1,55 @@
+{% extends "desk/base.html" %}
+{% block title %}导入核对{% endblock %}
+{% block content %}
+<a class="link back" href="{% url 'imports' %}">返回导入</a>
+<header class="page-heading import-heading"><div><p class="eyebrow">{% if job.document.demo %}示例资料 · {% endif %}导入核对</p><h1>{{ job.document.name }}</h1></div><span class="pill {% if job.status == 'review' or job.status == 'failed' %}amber{% endif %}">{{ job.get_status_display }}</span></header>
+{% if job.error %}<p class="notice {% if job.status == 'failed' %}error{% endif %}">{{ job.error }}</p>{% endif %}
+{% if waiting %}<section class="panel waiting" data-job-status="{% url 'import_status' job.pk %}"><h2>正在处理文件</h2><p class="muted">处理完成后将显示候选和原文。关闭页面后仍可从导入记录回来查看。</p><a class="button secondary" href="{{ request.path }}">刷新进度</a></section>
+{% else %}
+<div class="import-summary">
+{% for key,label,count in counts %}<a href="{% querystring status=key page=None %}" class="summary-cell{% if selected_status == key %} chosen{% endif %}"><span>{{ label }}</span><b>{{ count }}</b></a>{% endfor %}
+{% if job.status == 'failed' %}<div class="summary-cell"><span>失败</span><b>1</b></div>{% endif %}
+</div>
+<div class="import-tools">
+<a class="link" href="{% url 'download' job.document.pk %}">下载原文件</a>
+{% if not job.discovery and job.status != 'failed' %}<form method="post">{% csrf_token %}<button class="quiet" name="action" value="discover">发现正文表达</button></form>{% endif %}
+<details><summary class="link">编码与重试</summary><form method="post" class="inline-form">{% csrf_token %}<label>编码 <select name="encoding"><option value="">自动</option>{% for encoding in encodings %}<option value="{{ encoding }}" {% if encoding == job.encoding %}selected{% endif %}>{{ encoding }}</option>{% endfor %}</select></label><button class="button secondary" name="action" value="retry">重新解析</button></form></details>
+</div>
+{% for table in job.tables %}
+<details class="panel mapping"><summary>列映射 · {{ table.name }}</summary>
+<p class="muted">选择表头行和对应字段。表头填 0 可从第一行读取。</p>
+<div class="table-wrap"><table><tbody>{% for row in table.preview %}<tr><th scope="row">{{ row.number }}</th>{% for cell in row.cells %}<td>{{ cell|truncatechars:80 }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+<form method="post" class="mapping-grid">{% csrf_token %}<input type="hidden" name="table" value="{{ forloop.counter0 }}">
+<label>表头行<input name="header" type="number" min="0" max="12000" value="{{ table.header }}"></label>
+{% for field,label in fields %}<label>{{ label }}<select name="{{ field }}"><option value="">不映射</option>{% for cell in table.cells %}<option value="{{ forloop.counter0 }}" data-column="{{ field }}" {% for saved,index in table.columns.items %}{% if saved == field and index == forloop.parentloop.counter0 %}selected{% endif %}{% endfor %}>{{ forloop.counter }} · {{ cell|truncatechars:36 }}</option>{% endfor %}</select></label>{% endfor %}
+<button class="button" name="action" value="mapping">应用列映射</button></form></details>
+{% endfor %}
+<div class="mobile-tabs" aria-label="核对视图" data-tabs><button type="button" data-tab="candidates" aria-pressed="true">候选</button><button type="button" data-tab="source" aria-pressed="false">原文</button></div>
+<div class="verification-grid" data-import-grid data-active="candidates">
+<section class="panel original" id="source-panel" aria-labelledby="source-title"><div class="section-heading"><h2 id="source-title">原文片段</h2></div>
+{% for fragment in fragment_page %}<article class="source-row" id="fragment-{{ fragment.id }}"><span>{{ fragment.location }}</span><p>{{ fragment.text }}</p><a class="link" href="{% url 'fragment_add' job.pk fragment.pk %}">手工收录</a>
+{% if fragment.raw %}<details><summary class="link">原始单元格</summary><ol>{% for cell in fragment.raw %}<li>{{ cell|default:"（空）" }}</li>{% endfor %}</ol></details>{% endif %}</article>
+{% empty %}<p class="empty-inline">暂无可展示的原文。</p>{% endfor %}
+<nav class="pagination" aria-label="原文分页">{% if fragment_page.has_previous %}<a href="{% querystring fragment_page=fragment_page.previous_page_number %}">上一页</a>{% endif %}<span>{{ fragment_page.number }} / {{ fragment_page.paginator.num_pages }}</span>{% if fragment_page.has_next %}<a href="{% querystring fragment_page=fragment_page.next_page_number %}">下一页</a>{% endif %}</nav>
+</section>
+<section class="panel candidates" aria-labelledby="candidate-title"><div class="section-heading"><h2 id="candidate-title">学习候选</h2><a class="link" href="{% querystring status="" category=None page=None source=None %}">查看全部</a></div>
+<form method="get" class="filter-strip"><input type="hidden" name="status" value="{{ selected_status }}">{% if request.GET.source %}<input type="hidden" name="source" value="{{ request.GET.source }}">{% endif %}<label>类别 <select name="category"><option value="">全部类别</option>{% for key,label in kinds %}<option value="{{ key }}" {% if key == category %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label><button class="button secondary">筛选</button></form>
+{% if pending_count %}
+<form method="post" id="candidate-actions" class="bulk" data-selection-key="{{ selection_key }}" data-pending-count="{{ pending_count }}">{% csrf_token %}
+<div class="bulk-selection">
+<label class="checkline"><input type="checkbox" name="scope" value="filtered" data-select-filtered> 全选当前筛选的 {{ pending_count }} 项</label>
+<p class="muted bulk-scope-note">包含其他页{% if common_count %}及 {{ common_count }} 项折叠的普通功能词{% endif %}。<span class="bulk-page-selection">全选后可以取消个别条目。</span></p>
+<label class="checkline bulk-page-selection"><input type="checkbox" data-select-all> 选择本页</label>
+<p class="muted bulk-selected-count" role="status" data-selection-count></p>
+</div>
+<div class="actions"><button class="button" name="action" value="accept" data-accept-selection>采纳选中</button><button class="button secondary" name="action" value="ignore" data-manual-selection>忽略</button><button class="button secondary" name="action" value="merge" data-manual-selection>合并</button></div>
+</form>
+{% endif %}
+{% for candidate in explicit_candidates %}{% include "desk/candidate_card.html" %}{% endfor %}
+{% for evidence,group in groups %}<section class="source-row"><p class="eyebrow">{{ evidence.0 }} · 正文发现</p><blockquote class="english" lang="en">{{ evidence.1 }}</blockquote>
+{% for candidate in group.suggested %}{% include "desk/candidate_card.html" %}{% endfor %}
+{% if group.common %}<details><summary>普通功能词 · {{ group.common|length }} 项</summary>{% for candidate in group.common %}{% include "desk/candidate_card.html" %}{% endfor %}</details>{% endif %}</section>{% endfor %}
+{% if not page_obj.object_list %}<p class="empty-inline">这个筛选下没有候选项。</p>{% endif %}
+{% include "desk/pagination.html" %}
+</section></div>{% endif %}
+{% endblock %}

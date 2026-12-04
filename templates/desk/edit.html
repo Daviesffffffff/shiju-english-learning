@@ -1,0 +1,9 @@
+{% extends "desk/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<a class="link back" href="{{ return_url }}">返回</a><header class="page-heading"><h1>{{ title }}</h1></header>
+<div class="split-layout"><form method="post" class="panel form-panel">{% csrf_token %}{{ form.as_p }}
+<div class="actions"><button class="button" name="action" value="save">保存</button>{% if candidate_mode %}<button class="button secondary" name="action" value="accept">保存并入库</button>{% endif %}</div>
+{% if candidate_mode %}<details class="stack"><summary class="link">拆分成两项</summary><p>上方录入第一项，下方录入第二项。两项都会保留相同的原文证据。</p><label>第二项英文<textarea name="split_english" rows="2"></textarea></label><button class="button secondary" name="action" value="split">保存拆分</button></details>{% endif %}</form>
+<section class="panel stack"><h2>来源证据</h2>{% for fragment in sources %}<blockquote><b>{{ fragment.location }}</b><p>{{ fragment.text }}</p></blockquote>{% empty %}<p class="muted">暂无原文片段。</p>{% endfor %}</section></div>
+{% endblock %}

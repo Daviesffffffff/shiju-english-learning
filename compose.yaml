@@ -1,0 +1,108 @@
+name: shiju
+x-app: &app
+  image: shiju:${APP_VERSION:-local}
+  build: .
+  environment:
+    APP_MODE: ${APP_MODE:-development}
+    PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://127.0.0.1:8000}
+    SECRET_KEY: ${SECRET_KEY:-development-only-local-secret}
+    DEFAULT_TIME_ZONE: ${DEFAULT_TIME_ZONE:-Asia/Shanghai}
+    DEFAULT_DIGEST_TIME: ${DEFAULT_DIGEST_TIME:-07:30}
+    MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-20}
+    POSTGRES_HOST: db
+    POSTGRES_DB: ${POSTGRES_DB:-study}
+    POSTGRES_USER: ${POSTGRES_USER:-study}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-development-db}
+    REDIS_URL: redis://redis:6379/0
+    MAIL_PROFILE: ${MAIL_PROFILE:-}
+    SMTP_HOST: ${SMTP_HOST:-mailpit}
+    SMTP_PORT: ${SMTP_PORT:-1025}
+    SMTP_MODE: ${SMTP_MODE:-plain}
+    SMTP_USER: ${SMTP_USER:-}
+    SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    MAIL_FROM: ${MAIL_FROM:-desk@example.test}
+    OPS_ALERT_EMAIL: ${OPS_ALERT_EMAIL:-}
+    DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+    DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-}
+    KIMI_API_KEY: ${KIMI_API_KEY:-}
+    KIMI_MODEL: ${KIMI_MODEL:-}
+    KIMI_API_REGION: ${KIMI_API_REGION:-cn}
+    OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    OPENAI_MODEL: ${OPENAI_MODEL:-}
+    AI_ENDPOINT: ${AI_ENDPOINT:-}
+    AI_KEY: ${AI_KEY:-}
+    AI_MODEL: ${AI_MODEL:-}
+    AI_TIMEOUT: ${AI_TIMEOUT:-25}
+  volumes:
+    - private:/data/private
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-study}
+      POSTGRES_USER: ${POSTGRES_USER:-study}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-development-db}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    restart: unless-stopped
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+  migrate:
+    <<: *app
+    command: ["python", "manage.py", "migrate", "--noinput"]
+  web:
+    <<: *app
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8000:8000"
+  worker:
+    <<: *app
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    command: ["celery", "-A", "study.celery", "worker", "-l", "INFO", "--concurrency=2"]
+  scheduler:
+    <<: *app
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    command: ["celery", "-A", "study.celery", "beat", "-l", "INFO", "-s", "/tmp/shiju-beat"]
+  mailpit:
+    image: axllent/mailpit:v1.27.4
+    profiles: [dev]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - inbox:/data
+volumes:
+  postgres:
+  redis:
+  private:
+  inbox:

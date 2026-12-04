@@ -1,0 +1,8 @@
+{% extends "desk/base.html" %}
+{% block title %}错题本{% endblock %}
+{% block content %}<div class="focused"><a class="link back" href="{% url 'stats' %}">返回统计</a><header class="page-heading"><h1>错题本</h1></header>
+<section class="panel stack">{% for record in page_obj %}<article class="source-row stack"><p class="eyebrow">{{ record.day|date:"Y-m-d" }} · {{ record.formal|yesno:"正式复习,自由练习" }}</p><h2 lang="en" class="english">{{ record.entry.snapshot.english }}</h2>
+<p>你的作答 {{ record.answer }}</p><p>正确答案 {{ record.entry.snapshot.answer }}</p><p>{{ record.entry.snapshot.explanation }}</p>
+{% if record.entry.snapshot.source %}<details><summary class="link">原文 · {{ record.entry.snapshot.source.location }}</summary><blockquote>{{ record.entry.snapshot.source.text }}</blockquote></details>{% endif %}{% if record.item %}<a class="link" href="{% url 'item' record.item_id %}">打开资料</a>{% endif %}</article>
+{% empty %}<p>暂无客观题答错记录。</p><a class="link" href="{% url 'today' %}">回到今日</a>{% endfor %}
+{% include "desk/pagination.html" %}</section></div>{% endblock %}

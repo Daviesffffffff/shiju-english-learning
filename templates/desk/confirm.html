@@ -1,0 +1,5 @@
+{% extends "desk/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}<div class="focused"><a href="{% url 'preferences' %}" class="link back">返回推送偏好</a><section class="panel review-card"><h1>{{ title }}</h1>
+{% if email %}<p>收件地址 {{ email }}</p>{% endif %}{% if delivery %}<p>当前状态 {{ delivery.get_status_display }}。请检查收件箱和垃圾箱，再决定是否重发原邮件。</p>{% endif %}
+{% if valid %}<form method="post">{% csrf_token %}<button class="button">{{ button }}</button></form>{% else %}<p>链接已过期、已使用，或与当前账号不匹配。请在设置中重新发送验证邮件。</p>{% endif %}</section></div>{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "desk/base.html" %}
+{% block title %}资料库{% endblock %}
+{% block content %}
+<header class="page-heading"><div><p class="eyebrow">笔记与学习条目</p><h1>资料库</h1></div><a class="button secondary" href="{% url 'export' %}{% querystring page=None %}">导出 CSV</a></header>
+<section class="panel library" data-library>
+<form class="library-filter" method="get">
+<label>搜索<input name="q" type="search" placeholder="英文、中文或例句" value="{{ request.GET.q }}"></label>
+<label>类别<select name="kind"><option value="">全部类别</option>{% for key,label in kinds %}<option value="{{ key }}" {% if key == request.GET.kind %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label>来源<select name="source"><option value="">全部来源</option>{% for doc in documents %}<option value="{{ doc.pk }}" {% if doc.pk|stringformat:"s" == request.GET.source %}selected{% endif %}>{{ doc.name|truncatechars:40 }}</option>{% endfor %}</select></label>
+<label>标签<select name="tag"><option value="">全部标签</option>{% for tag in tags %}<option value="{{ tag }}" {% if tag == request.GET.tag %}selected{% endif %}>{{ tag }}</option>{% endfor %}</select></label>
+<label>状态<select name="state"><option value="">全部状态</option>{% for key,label in states %}<option value="{{ key }}" {% if key == request.GET.state %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<button class="button">筛选</button></form>
+<p class="muted result-count">{{ page_obj.paginator.count }} 项资料</p>
+{% for item in page_obj %}<a class="library-row" data-library-detail href="{% url 'item' item.pk %}?back={{ request.GET.urlencode|urlencode }}">
+<span class="type-chip {{ item.kind }}">{{ item.get_kind_display }}</span>
+<span><strong class="english" lang="en">{{ item.english }}</strong><small>{{ item.chinese|truncatechars:110 }}</small></span>
+<span>{% if item.demo %}<span class="pill amber">示例</span>{% endif %}{% if item.draft %}<span class="pill amber">草稿</span>{% elif item.paused %}<span class="pill">暂停</span>{% elif item.due %}<small>到期 {{ item.due|date:"m-d" }}</small>{% else %}<small>新条目</small>{% endif %}{% if item.favorite %}<span class="pill">收藏</span>{% endif %}</span>
+</a>
+{% empty %}<div class="empty-inline"><h2>没有符合条件的条目</h2><a href="{% url 'imports' %}" class="link">导入我的笔记</a></div>{% endfor %}
+{% include "desk/pagination.html" %}
+</section>{% endblock %}

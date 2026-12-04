@@ -1,0 +1,21 @@
+{% extends "desk/base.html" %}
+{% block title %}导入笔记{% endblock %}
+{% block content %}
+<header class="page-heading"><div><p class="eyebrow">资料整理</p><h1>导入笔记</h1></div></header>
+<div class="split-layout">
+<section class="panel stack"><h2>上传文件</h2>
+<form method="post" enctype="multipart/form-data" class="stack" data-upload>{% csrf_token %}
+<label class="dropzone" data-drop><span class="drop-icon" aria-hidden="true">＋</span><strong>拖入文件，或点这里选择</strong><small>XLSX、DOCX、Markdown、CSV、TXT、文本 PDF · 单文件 {{ upload_mb }} MB</small>
+<input type="file" name="file" accept=".xlsx,.docx,.md,.csv,.txt,.pdf" required><span data-filename></span></label>
+<p class="muted">旧版 XLS、DOC 可另存为新版格式。扫描 PDF 请先做 OCR。</p>
+<fieldset class="choices"><legend>抽取方式</legend><label><input type="radio" name="discovery" value="0" checked> 按笔记提取</label><label><input type="radio" name="discovery" value="1"> 从正文发现表达</label></fieldset>
+<label class="checkline"><input type="checkbox" name="auto_import" value="1" {% if auto_import %}checked{% endif %}> 自动收录有原文证据的明确条目</label>
+<button class="button" type="submit">上传并解析</button></form>
+</section>
+<section class="panel stack"><h2>导入记录</h2>
+{% for job in jobs %}<a class="recent-row" href="{% url 'import_job' job.pk %}"><b>{{ job.document.name }}</b><small>{% if job.document.demo %}示例资料 · {% endif %}{{ job.get_status_display }}</small></a>{% if job.document.demo %}<details><summary class="link">移除示例</summary><form method="post" action="{% url 'remove_demo' %}">{% csrf_token %}<p>移除这套示例资料及其当前复习进度。</p><button class="button secondary">确认移除示例</button></form></details>{% endif %}
+{% empty %}<p class="muted">上传文件后，可在这里回来继续核对。</p>{% endfor %}
+{% include "desk/pagination.html" with page_obj=jobs %}
+<form method="post" action="{% url 'demo' %}">{% csrf_token %}<button class="quiet">试用示例</button></form>
+</section></div>
+{% endblock %}

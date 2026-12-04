@@ -1,0 +1,20 @@
+{% autoescape off %}{% if test %}测试邮件
+{% endif %}今天的英语复习｜{{ counts.review }} 项复习 · {{ counts.new }} 项新学
+{% for label, group in groups %}
+{{ label }}
+{% for card in group %}{{ card.prompt }}
+{% if card.english_cue %}{{ card.english_cue }}
+{% endif %}{% if card.show %}{{ card.chinese }} {{ card.grammar }}
+{% endif %}{% if card.hint %}{{ card.hint }}
+{% endif %}{% for option in card.options %}{{ option }}
+{% endfor %}{% if card.source %}{{ card.source.name }} · {{ card.source.location }}
+{% endif %}{% if card.demo %}示例资料
+{% endif %}{% endfor %}{% endfor %}
+{% if answers %}参考答案
+{% for answer in answers %}{{ forloop.counter }}. {{ answer.solution }} {{ answer.detail }}
+{% endfor %}{% endif %}
+开始今日复习 {{ study_url }}
+听今日内容 {{ listen_url }}
+管理推送偏好 {{ settings_url }}
+暂停推送 {{ pause_url }}
+{% endautoescape %}

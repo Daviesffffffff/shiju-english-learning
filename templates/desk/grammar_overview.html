@@ -1,0 +1,68 @@
+{% extends "desk/base.html" %}
+{% load static %}
+{% block title %}小学到大学英语语法{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'desk/grammar.css' %}">{% endblock %}
+{% block content %}
+<div class="grammar-page">
+  <header class="grammar-hero">
+    <div>
+      <p class="grammar-kicker">小学 → 初中 → 高中 → 大学／六级</p>
+      <h1>读懂句子，<br>说出自己的话。</h1>
+      <p class="grammar-hero-copy">从基本句型到六级长句。逐项读例句、拆结构，再换词、变句和开口。</p>
+      {% if next_topic %}
+      <a class="button light" href="{% url 'grammar_lesson' next_topic.key %}">{% if completed %}继续学习{% else %}从头开始{% endif %} <span aria-hidden="true">→</span></a>
+      {% endif %}
+    </div>
+    {% if total %}
+    <div class="grammar-progress">
+      <div class="grammar-progress-count"><strong>{{ completed }}</strong><span>／ {{ total }} 课</span></div>
+      <label for="course-progress">课程进度</label>
+      <progress id="course-progress" max="{{ total }}" value="{{ completed }}">{{ completed }}／{{ total }}</progress>
+    </div>
+    {% endif %}
+  </header>
+
+  {% if total %}
+  <nav class="grammar-levels" aria-label="语法学段">
+    {% for stage in levels %}
+    <a class="grammar-level" href="{% url 'grammar' %}?level={{ stage.level.key }}#grammar-lessons" {% if active.key == stage.level.key and not query %}aria-current="true"{% endif %}>
+      <span class="grammar-level-head"><strong>{{ stage.level.title }}</strong><span aria-hidden="true">↗</span></span>
+      <span class="grammar-level-description">{{ stage.level.description }}</span>
+      <small>已完成 {{ stage.completed }}／{{ stage.count }} 课</small>
+    </a>
+    {% endfor %}
+  </nav>
+
+  <section class="grammar-catalog" id="grammar-lessons" aria-labelledby="grammar-catalog-title">
+    <div class="grammar-catalog-head">
+      <div>
+        <h2 id="grammar-catalog-title">{% if query %}搜索结果{% else %}{{ active.title }}课程{% endif %}</h2>
+        {% if query %}<p class="muted">“{{ query }}” · {{ entries|length }} 课 <a class="link" href="{% url 'grammar' %}?level={{ active.key }}#grammar-lessons">清除</a></p>{% endif %}
+      </div>
+      <form class="grammar-search" method="get" action="{% url 'grammar' %}#grammar-lessons" role="search">
+        <input type="hidden" name="level" value="{{ active.key }}">
+        <label for="grammar-query" class="grammar-sr-only">搜索所有学段</label>
+        <input id="grammar-query" type="search" name="q" maxlength="80" value="{{ query }}" placeholder="搜索时态、从句…">
+        <button class="button secondary" type="submit">搜索</button>
+      </form>
+    </div>
+    <ul class="grammar-list">
+      {% for topic, completed_at in entries %}
+      <li>
+        <a href="{% url 'grammar_lesson' topic.key %}">
+          <span class="grammar-list-number" aria-hidden="true">{% if completed_at %}✓{% else %}{{ forloop.counter|stringformat:"02d" }}{% endif %}</span>
+          <span class="grammar-list-title"><strong>{{ topic.title }}</strong><small lang="en">{{ topic.english }}</small></span>
+          {% if completed_at %}<span class="grammar-sr-only">已完成</span>{% endif %}
+          <span class="grammar-list-arrow" aria-hidden="true">→</span>
+        </a>
+      </li>
+      {% empty %}
+      <li class="grammar-empty">{% if query %}换个语法名称试试。{% else %}这个学段的课程尚未导入。{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% else %}
+  <p class="panel">这个账号还没有导入语法课程。</p>
+  {% endif %}
+</div>
+{% endblock %}

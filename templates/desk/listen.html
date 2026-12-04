@@ -1,0 +1,12 @@
+{% extends "desk/base.html" %}
+{% block title %}听读{% endblock %}
+{% block content %}<div class="focused"><a class="link back" href="{% url 'plan' plan.pk %}">返回计划</a><header class="page-heading"><h1>听今日内容</h1></header>
+<section class="panel review-card" data-player>
+{% if cards %}
+<p class="muted" aria-live="polite" data-voice>正在读取设备语音。</p>
+<label for="voice-option">英语语音</label><select id="voice-option" data-voice-select></select>
+<label for="listen-mode">播放模式</label><select id="listen-mode" data-mode><option value="bilingual">中文 · 停顿 · 英文</option><option value="english">仅英文</option></select>
+{% for card in cards %}<article class="listen-card" data-clip {% if not forloop.first %}hidden{% endif %}><p class="eyebrow">{{ forloop.counter }} / {{ cards|length }} · {{ card.kind_label }}{% if card.demo %} · 示例{% endif %}</p><h2 class="english" lang="en" data-en>{{ card.english }}{% if card.kind == 'question' and card.answer %} {{ card.answer }}{% endif %}</h2><p data-zh>{{ card.chinese }}</p></article>{% endfor %}
+<div class="actions"><button class="button secondary" data-prev>上一条</button><button class="button" data-play>播放</button><button class="button secondary" data-next>下一条</button></div>
+{% else %}<p>这份计划暂无可播放的条目。</p>{% endif %}
+</section></div>{% endblock %}

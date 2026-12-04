@@ -1,0 +1,80 @@
+<div class="grammar-point-layout">
+  <aside class="grammar-point-sidebar">
+    <nav id="point-index" class="grammar-point-index" aria-label="本章知识点">
+      <h2>本章知识点</h2>
+      <ol>
+        {% for point in points %}<li><a href="#point-{{ forloop.counter }}">{{ point.title }}</a></li>{% endfor %}
+      </ol>
+    </nav>
+  </aside>
+
+  <div class="grammar-point-stack">
+    {% for point in points %}
+    <section class="grammar-point" id="point-{{ forloop.counter }}" aria-labelledby="point-title-{{ forloop.counter }}">
+      <header class="grammar-point-heading">
+        <h2 id="point-title-{{ forloop.counter }}">{{ point.title }}</h2>
+        <p>{{ point.rule }}</p>
+        <p class="grammar-pattern">{{ point.pattern }}</p>
+      </header>
+
+      <div class="grammar-worked">
+        <h3>逐句讲解</h3>
+        <ol class="grammar-example-list">
+          {% for example in point.examples %}
+          <li>
+            <p class="grammar-sentence" lang="en">{{ example.sentence }}</p>
+            <p>{{ example.translation }}</p>
+            <p class="grammar-example-analysis">{{ example.analysis }}</p>
+            <div class="grammar-speech"><button type="button" class="quiet grammar-listen" data-speak="{{ example.sentence }}">▷ 听例句<span class="grammar-sr-only"> {{ forloop.counter }}</span></button></div>
+            {% if example.variation %}
+            <div class="grammar-example-variation">
+              <strong>用这个句型再说一句</strong>
+              <p>{{ example.variation.prompt }}</p>
+              <details class="grammar-reveal">
+                <summary>打开参考答案</summary>
+                <div>
+                  <p class="grammar-sentence" lang="en">{{ example.variation.answer }}</p>
+                  <p class="muted">{{ example.variation.analysis }}</p>
+                  <div class="grammar-speech"><button type="button" class="quiet grammar-listen" data-speak="{{ example.variation.answer }}">▷ 听参考句</button></div>
+                </div>
+              </details>
+            </div>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ol>
+      </div>
+
+      <div class="grammar-point-practice">
+        <h3>举一反三</h3>
+        {% for exercise in point.exercises %}
+        <div class="grammar-point-task">
+          <h4>{{ exercise.label }}</h4>
+          <p>{{ exercise.prompt }}</p>
+          <details class="grammar-reveal">
+            <summary>打开参考答案</summary>
+            <div>
+              <p class="grammar-sentence" lang="en">{{ exercise.answer }}</p>
+              <p class="muted">{{ exercise.analysis }}</p>
+              <div class="grammar-speech"><button type="button" class="quiet grammar-listen" data-speak="{{ exercise.answer }}">▷ 听参考句</button></div>
+            </div>
+          </details>
+        </div>
+        {% endfor %}
+      </div>
+
+      <details class="grammar-reveal grammar-point-error">
+        <summary>看易错对比</summary>
+        <div>
+          <dl class="grammar-contrast">
+            <div class="grammar-error"><dt>易错写法</dt><dd lang="en">{{ point.mistake.wrong }}</dd></div>
+            <div class="grammar-correct"><dt>参考改正</dt><dd lang="en">{{ point.mistake.correction }}</dd></div>
+          </dl>
+          <p>{{ point.mistake.analysis }}</p>
+        </div>
+      </details>
+      <a class="grammar-back-to-index link" href="#point-index">↑ 回本章目录</a>
+    </section>
+    {% endfor %}
+  </div>
+</div>

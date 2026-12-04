@@ -1,0 +1,5 @@
+{% extends "desk/base.html" %}
+{% block title %}投递排查{% endblock %}
+{% block content %}<div class="focused"><a class="link back" href="{% url 'preferences' %}">返回推送偏好</a><header class="page-heading"><h1>投递排查</h1></header>
+<section class="panel stack"><h2>明早是否会发信</h2><ol><li>保存期望的收件邮箱并点击发送验证邮件。打开收到的确认链接，登录后在确认页提交。</li><li>确认已启用推送，目标星期和当地时间正确。明天有符合偏好的新学或到期条目时才会发送。</li><li>检查调度器心跳在三分钟内。云服务器上可通过 <code>docker compose ps</code> 检查 worker 与 scheduler。</li><li>发送测试邮件。看到 SMTP 已接受后，到目标邮箱查看收件箱与垃圾箱。</li></ol>
+<h2>失败状态</h2><dl><dt>网络不可达</dt><dd>检查云服务器出站端口、主机名和 DNS。</dd><dt>TLS 或认证失败</dt><dd>核对服务商的加密方式、提交端口、发件账号与授权凭据。</dd><dt>收件人被拒</dt><dd>核对地址及服务商策略，再发一封验证邮件。</dd><dt>结果未知</dt><dd>使用 Message-ID 查邮箱或服务商日志，再决定是否手动重发。</dd></dl></section></div>{% endblock %}

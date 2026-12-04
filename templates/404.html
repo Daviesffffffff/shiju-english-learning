@@ -1,0 +1,4 @@
+{% extends "desk/base.html" %}
+{% block title %}页面不可用{% endblock %}
+{% block content %}<div class="focused panel stack"><h1>页面不可用</h1><p>这个链接对应的内容已移除，或当前账号无法访问。</p><a class="link" href="{% url 'today' %}">返回今日</a></div>{% endblock %}
+{% block guest %}<div class="auth-card panel stack"><h1>页面不可用</h1><a class="link" href="{% url 'login' %}">返回登录</a></div>{% endblock %}

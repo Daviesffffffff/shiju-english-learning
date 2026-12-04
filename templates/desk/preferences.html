@@ -1,0 +1,30 @@
+{% extends "desk/base.html" %}{% load tz %}
+{% block title %}推送偏好{% endblock %}
+{% block content %}
+<header class="page-heading"><div><p class="eyebrow">订阅与学习设置</p><h1>推送偏好</h1></div><a class="button secondary" href="{% url 'help' %}">投递排查</a></header>
+<section class="panel send-status" aria-labelledby="send-title"><h2 id="send-title">下一封正式邮件</h2><div class="status-grid">
+<div><small>预计状态</small><b>{{ send_state }}</b></div><div><small>当地计划时间</small><b>{% localtime off %}{% if scheduled %}{{ scheduled|date:"m 月 j 日 H:i" }} · {{ pref.timezone }}{% else %}暂无{% endif %}{% endlocaltime %}</b></div>
+<div><small>收件地址</small><b>{% if pref.recipient_verified %}已验证{% elif pref.email %}待验证{% else %}未设置{% endif %}</b></div>
+<div><small>调度器最后心跳</small><b>{% localtime off %}{% if heartbeat_local %}{{ heartbeat_local|date:"m-d H:i:s T" }}{% if not live %} · 已过期{% endif %}{% else %}暂无记录{% endif %}{% endlocaltime %}</b></div>
+<div><small>最近测试邮件</small><b>{% if last_test %}{{ last_test.route_status }}{% else %}暂无记录{% endif %}</b></div></div></section>
+{% include "desk/integrations.html" %}
+<div class="preferences-grid">
+<section class="panel form-panel"><h2>编辑偏好</h2>
+<form method="post" id="preferences-form">{% csrf_token %}{{ form.non_field_errors }}
+<div class="pref-fields">
+{% for field in form.preference_fields %}
+<div class="field field-{{ field.name }}">{{ field.errors }}
+{% if field.name == 'enabled' or field.name == 'auto_import' or field.name == 'ai_enabled' %}<label class="checkline">{{ field }} {{ field.label }}</label>
+{% elif field.name == 'weekdays' or field.name == 'kinds' or field.name == 'sources' %}<fieldset class="choices"><legend>{{ field.label }}</legend>{{ field }}</fieldset>
+{% else %}{{ field.label_tag }}{{ field }}
+{% if field.name == 'intervals' %}<p class="muted">忘记回首档，吃力退一档，记住进一档，轻松进两档。按评价当天和新阶段计算下次日期。</p>{% endif %}{% endif %}
+{% if field.name == 'ai_enabled' %}<p class="muted">启用后，只有点按「生成建议」才提交该条英文和最多 2,400 字原文。可另选提交最近三次错误作答。</p>{% endif %}
+</div>{% endfor %}
+</div>
+<details class="quota-settings"><summary>设置类目上限</summary><p class="muted">留空表示可补位，填 0 表示不安排此类。</p><div class="mapping-grid">{% for field in form.quota_fields %}<label>{{ field.label }}{{ field }}{{ field.errors }}</label>{% endfor %}</div></details>
+<div class="actions"><button class="button" name="action" value="save">保存偏好</button><button class="button secondary" name="action" value="preview" hx-post="{% url 'preferences' %}" hx-include="#preferences-form" hx-vals='{"action":"preview"}' hx-target="#email-preview" hx-swap="outerHTML">更新邮件预览</button></div>
+</form>
+</section>
+<div>{% include "desk/preview.html" %}</div></div>
+<section class="panel delivery-log"><h2>最近投递</h2>{% include "desk/deliveries.html" %}</section>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "desk/base.html" %}
+{% block title %}{{ plan.formal|yesno:"今日复习,自由练习" }}{% endblock %}
+{% block content %}
+<div class="focused"><a class="link back" href="{% url 'today' %}">回到今日</a>
+<header class="page-heading"><div><p class="eyebrow">{{ plan.day|date:"n 月 j 日" }}{% if plan.formal %} · 计划版本 {{ plan.version }}{% endif %}</p><h1>{% if plan.formal %}英语复习{% else %}自由练习{% endif %}</h1></div><span class="pill">{{ done }} / {{ total }} 项</span></header>
+<div class="progress-track" role="progressbar" aria-label="完成进度" aria-valuenow="{{ done }}" aria-valuemin="0" aria-valuemax="{{ total }}"><span style="width:{{ percent }}%"></span></div>
+{% if result %}<section class="panel review-card"><span class="pill amber">{{ plan.formal|yesno:"答错 · 已记录忘记,答错 · 自由练习已记录" }}</span><h2 lang="en" class="english">{{ result.snapshot.english }}</h2>
+<p>你的作答 {{ result.submitted }}</p><p><b>正确答案</b> {{ result.snapshot.answer }}</p>{% if result.snapshot.explanation %}<p>{{ result.snapshot.explanation }}</p>{% endif %}
+{% if result.event.next_due %}<p>下次复习 {{ result.event.next_due|date:"n 月 j 日" }}</p>{% endif %}<div class="actions"><a class="button" href="{% url 'plan' plan.pk %}">继续</a><a class="button secondary" href="{% url 'mistakes' %}">查看错题</a></div></section>
+{% elif entry %}<section class="panel review-card" aria-labelledby="current-prompt">
+<div class="card-meta"><span class="type-chip {{ entry.snapshot.kind }}">{{ entry.snapshot.kind_label }}</span><span class="pill">{{ entry.is_new|yesno:"首次学习,到期复习" }}</span>{% if entry.snapshot.demo %}<span class="pill amber">示例资料</span>{% endif %}</div>
+{% if entry.snapshot.kind == 'question' or entry.revealed_at %}
+<h2 id="current-prompt" class="english" lang="en">{{ entry.snapshot.english }}</h2>
+{% elif entry.snapshot.kind == 'knowledge' %}
+<p class="eyebrow">先回想这条规则</p><h2 id="current-prompt">{{ entry.snapshot.english }}</h2>
+{% elif entry.snapshot.chinese %}
+<p class="eyebrow">先回想英文表达</p><h2 id="current-prompt">{{ entry.snapshot.chinese }}</h2>
+{% else %}
+<p class="eyebrow">先回想意思或用法</p><h2 id="current-prompt" class="english" lang="en">{{ entry.snapshot.english }}</h2>
+{% endif %}
+{% if entry.revealed_at %}
+<div class="answer-block">
+{% if entry.snapshot.kind == 'question' %}
+<p><b>{{ entry.correct|yesno:"回答正确,回答有误,参考表达" }}</b> {{ entry.snapshot.answer }}</p><p class="muted">你的作答 {{ entry.submitted }}</p>{% if entry.snapshot.explanation %}<p>{{ entry.snapshot.explanation }}</p>{% endif %}
+{% else %}<p>{{ entry.snapshot.chinese }}{% if entry.snapshot.grammar %} · {{ entry.snapshot.grammar }}{% endif %}</p>{% if entry.snapshot.example %}<p lang="en" class="english">{{ entry.snapshot.example }}</p>{% endif %}
+{% if entry.snapshot.explanation %}<p>{{ entry.snapshot.explanation }}</p>{% endif %}
+<button type="button" class="quiet" data-speak="{{ entry.snapshot.english }}">听英文</button>{% endif %}
+</div>
+<form method="post" data-review-form>{% csrf_token %}<input type="hidden" name="entry" value="{{ entry.pk }}"><input type="hidden" name="action" value="rate">
+<fieldset class="ratings"><legend>这次回想得怎么样？</legend><div>{% for option in actions %}<button class="rate {{ option.value }}" type="submit" name="rating" value="{{ option.value }}" data-shortcut="{{ forloop.counter }}"><strong>{{ option.label }}</strong><small>{% if option.due %}{{ option.due|date:"n 月 j 日" }}{% endif %} · {{ forloop.counter }} 键</small></button>{% endfor %}</div></fieldset>
+</form>
+{% elif entry.snapshot.kind == 'question' %}
+<form method="post" data-review-form>{% csrf_token %}<input type="hidden" name="entry" value="{{ entry.pk }}"><input type="hidden" name="action" value="answer">
+{% if options %}<fieldset class="quiz-options"><legend>请选择一项</legend>{% for value, option, labeled in options %}<label><input type="radio" name="answer" value="{{ value }}" required> {% if not labeled %}{{ value }}. {% endif %}{{ option }}</label>{% endfor %}</fieldset>
+{% else %}<label for="answer">你的答案</label><textarea id="answer" name="answer" rows="2" required maxlength="16000" placeholder="在这里输入英文"></textarea>{% endif %}<button class="button">提交作答</button></form>
+{% else %}<form method="post" data-review-form>{% csrf_token %}<input type="hidden" name="entry" value="{{ entry.pk }}"><button class="button" name="action" value="reveal">揭晓答案</button></form>{% endif %}
+{% if entry.revealed_at and entry.snapshot.source %}<details class="evidence"><summary class="link">出处 · {{ entry.snapshot.source.location }}</summary><p>{{ entry.snapshot.source.name }}</p><blockquote>{{ entry.snapshot.source.text }}</blockquote></details>{% endif %}
+</section>
+{% else %}<section class="panel review-card"><h2>这份计划已结束</h2><p>完成 {{ done }} 项。{% if plan.formal %}下次复习日期已按你的反馈保存。{% endif %}</p><div class="actions"><a class="button" href="{% url 'today' %}">回到今日</a><a class="button secondary" href="{% url 'stats' %}">学习统计</a></div></section>{% endif %}
+</div>
+{% endblock %}

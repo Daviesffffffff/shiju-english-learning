@@ -1,0 +1,6 @@
+{% for delivery in recent %}<article class="delivery-row">
+<div><b>{{ delivery.day|date:"m 月 j 日" }} · {% if delivery.purpose == 'test' %}测试邮件{% elif delivery.purpose == 'verify' %}地址验证{% else %}正式摘要{% endif %}</b>
+<small>{% if delivery.mail_profile == 'live' %}真实 SMTP{% else %}本机投递{% endif %} · {{ delivery.route_status }} · {{ delivery.attempts }} 次尝试{% if delivery.error %} · {{ delivery.error }}{% endif %}{% if delivery.retry_after %} · 等待自动重试{% endif %}</small>
+{% if delivery.message_id %}<details><summary class="link">Message-ID</summary><small>{{ delivery.message_id }}</small></details>{% endif %}</div>
+{% if delivery.status == 'unknown' or delivery.status == 'failed' and not delivery.retry_after %}<a class="button secondary" href="{% url 'retry_delivery' delivery.pk %}">核查并重发</a>{% endif %}
+</article>{% empty %}<p class="empty-inline">保存并验证邮箱后，可发送测试邮件。</p>{% endfor %}

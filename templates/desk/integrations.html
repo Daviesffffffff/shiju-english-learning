@@ -1,0 +1,31 @@
+<div class="integrations-grid" id="integrations">
+<section class="panel integration-panel" aria-labelledby="smtp-title">
+<div class="section-heading"><h2 id="smtp-title">SMTP 投递</h2>
+<span class="connection-state {% if smtp_issue %}needs-setup{% elif mail_live %}available{% endif %}">{% if mail_live %}真实发信{% else %}本机收件箱{% endif %}</span></div>
+{% if smtp_issue %}<p class="notice" role="status">{{ smtp_issue }}{% if windows_local %} 保存本机配置后重启服务。{% endif %}</p>
+{% elif mail_live %}<p class="muted">{% if smtp_mode == 'ssl' %}隐式 TLS{% else %}STARTTLS{% endif %} · 验证后，测试摘要发送到你保存的收件地址。</p>
+{% else %}<p class="muted">验证邮件和测试摘要投递到本机收件箱。</p>{% endif %}
+{% if mail_live and local_link %}<p class="muted">请在运行拾句的这台电脑上打开收到的验证链接。</p>{% endif %}
+{% if pref.email %}<div class="recipient-line"><span class="muted">收件地址</span> <b>{{ pref.email }}</b>
+<span class="pill{% if not pref.recipient_verified %} amber{% endif %}">{{ pref.recipient_verified|yesno:"已验证,待验证" }}</span></div>{% endif %}
+<form method="post" class="actions" data-busy-form>{% csrf_token %}
+{% if not smtp_issue %}<button class="button secondary" name="action" value="smtp_test" data-busy-label="正在连接…">测试 SMTP 连接</button>{% endif %}
+{% if pref.email and not smtp_issue %}<button class="button secondary" name="action" value="verify_mail" data-busy-label="正在发送…">发送验证邮件</button>{% endif %}
+{% if pref.recipient_verified and not smtp_issue %}<button class="button" name="action" value="test_mail" data-busy-label="正在发送…">发送测试邮件</button>{% endif %}
+</form>
+{% if not pref.recipient_verified %}<a href="#id_email" class="link">设置收件邮箱</a>{% endif %}
+</section>
+<section class="panel integration-panel" aria-labelledby="ai-connections-title">
+<div class="section-heading"><h2 id="ai-connections-title">AI 连接</h2></div>
+<p class="muted">连接测试使用固定短请求。生成学习建议时，才向选定提供商提交片段。</p>
+<ul class="provider-list">
+{% for provider in providers %}<li class="provider-row">
+<div><b>{{ provider.label }}</b>{% if pref.ai_enabled and provider.active and provider.ready %} <span class="pill">当前选用</span>{% endif %}
+{% if provider.model %}<small class="model-name">{{ provider.model }}</small>{% endif %}</div>
+{% if provider.ready %}<form method="post" data-busy-form>{% csrf_token %}
+<input type="hidden" name="provider" value="{{ provider.key }}"><button class="button secondary" name="action" value="ai_test" data-busy-label="正在连接…" aria-label="测试 {{ provider.label }} 连接">测试连接</button></form>
+{% else %}<span class="connection-state needs-setup">待配置</span>{% endif %}
+</li>{% endfor %}
+</ul>
+{% if windows_local %}<p class="muted">密钥填写在本机 <code>.local/windows/local.env</code>，保存后重启。</p>{% endif %}
+</section></div>

@@ -1,0 +1,20 @@
+{% extends "desk/base.html" %}
+{% block title %}学习统计{% endblock %}
+{% block content %}
+<header class="page-heading"><div><p class="eyebrow">复习与作答记录</p><h1>学习统计</h1></div><a class="button secondary" href="{% url 'mistakes' %}">错题本</a></header>
+<nav class="switcher" aria-label="统计区间"><a href="?days=7" {% if span == 7 %}aria-current="true"{% endif %}>近 7 天</a><a href="?days=30" {% if span == 30 %}aria-current="true"{% endif %}>近 30 天</a></nav>
+<div class="metrics">
+<section class="panel"><span>正式完成</span><strong>{{ completed }}</strong><small>按当地日期统计不同条目</small></section>
+<section class="panel"><span>回忆成功率</span><strong>{% if recall_n %}{{ success }}%{% else %}暂无记录{% endif %}</strong><small>吃力、记住和轻松 ÷ {{ recall_n }} 次历史复习</small></section>
+<section class="panel"><span>客观题正确率</span><strong>{% if objective_n %}{{ accuracy }}%{% else %}暂无记录{% endif %}</strong><small>{{ objective_n }} 次选择题、填空题作答</small></section>
+<section class="panel"><span>连续学习</span><strong>{{ streak }} 天</strong><small>自由练习 {{ practice }} 次，另行统计</small></section>
+</div>
+<div class="dashboard-bottom stats-body">
+<section class="panel stack"><h2>学习趋势</h2>
+{% if not completed %}<p class="muted">完成首次正式复习后，这里会出现学习记录。</p><a class="link" href="{% url 'today' %}">回到今日</a>{% endif %}
+<details open><summary>每日完成 {{ span }} 天</summary><div class="chart">{% for date,value,percent in trend %}<div><span>{{ date|date:"m-d" }}</span><span class="bar"><i style="width:{{ percent }}%"></i></span><b>{{ value }}</b></div>{% endfor %}</div></details>
+<h3>按学习类别</h3><dl class="definition-list">{% for kind,count in kinds %}<div><dt>{{ kind }}</dt><dd>{{ count }}</dd></div>{% endfor %}</dl></section>
+<div class="stack"><section class="panel stack"><h2>未来 7 天到期</h2><dl class="definition-list">{% for date,count in future %}<div><dt>{{ date|date:"m 月 j 日" }}</dt><dd>{{ count }} 项</dd></div>{% endfor %}</dl></section>
+<section class="panel stack"><h2>薄弱项</h2>{% for item,count in weak %}<a class="recent-row" href="{% url 'item' item.pk %}"><b>{{ item.english }}</b><small>忘记 {{ count }} 次</small></a>{% empty %}<p class="muted">这个区间暂无忘记记录。</p>{% endfor %}</section></div></div>
+<section class="panel delivery-log"><h2>邮件记录</h2>{% include "desk/deliveries.html" %}</section>
+{% endblock %}

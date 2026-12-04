@@ -1,0 +1,9 @@
+<article class="candidate-card">
+<div class="card-meta">{% if candidate.status == 'pending' %}<input type="checkbox" form="candidate-actions" name="candidate" value="{{ candidate.pk }}" aria-label="选择 {{ candidate.data.english|truncatechars:70 }}">{% endif %}
+<span class="type-chip {{ candidate.data.kind }}">{{ candidate.label }}</span>{% if candidate.suggested %}<span class="pill amber">正文建议</span>{% elif candidate.data.provenance == 'user' %}<span class="pill">用户修改</span>{% else %}<span class="pill">原文摘录</span>{% endif %}
+{% if candidate.data.kind == 'question' and not candidate.data.answer %}<span class="pill amber">缺答案 · 可存草稿</span>{% endif %}</div>
+<h3 class="english" lang="en">{{ candidate.data.english }}</h3>{% if candidate.data.chinese %}<p>{{ candidate.data.chinese }}</p>{% endif %}
+{% if candidate.data.example %}<p class="muted english" lang="en">{{ candidate.data.example }}</p>{% endif %}
+<details class="evidence"><summary class="link">查看原文证据</summary>{% for fragment in candidate.fragments.all %}<blockquote><b>{{ fragment.location }}</b><p>{{ fragment.text }}</p></blockquote>{% endfor %}</details>
+{% if candidate.status == 'pending' %}<a class="link" href="{% url 'candidate_edit' job.pk candidate.pk %}">编辑或拆分</a>{% elif candidate.item_id %}<a class="link" href="{% url 'item' candidate.item_id %}">{{ candidate.get_status_display }} · 查看资料</a>{% else %}<span class="muted">{{ candidate.get_status_display }}</span>{% endif %}
+</article>
